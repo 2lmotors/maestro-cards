@@ -8,21 +8,33 @@ import { HoloCard3D } from './HoloCard3D';
 import { CosmicPhenomena3D } from './CosmicPhenomena3D';
 
 function CameraRig({ mode }: { mode: 'arena' | 'inspect' }) {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
 
   useEffect(() => {
+    const aspect = size.width / Math.max(1, size.height);
+    const isMobile = size.width < 768;
+    // Sur smartphone (portrait ou écran étroit), reculer la caméra pour que l'arène et les cartes en main soient 100% visibles
+    const zoomFactor = aspect < 1.1 ? Math.min(2.15, 1.52 / Math.max(0.46, aspect)) : 1.0;
+
     if (mode === 'arena') {
-      camera.position.set(0, 5.2, 7.6);
+      const posY = 5.2 * (aspect < 1.1 ? 1.0 + (zoomFactor - 1) * 0.72 : 1.0);
+      const posZ = 7.6 * zoomFactor;
+      const lookY = aspect < 1.1 ? 0.35 : 0;
+      camera.position.set(0, posY, posZ);
       camera.up.set(0, 1, 0);
-      camera.lookAt(0, 0, 0);
+      camera.lookAt(0, lookY, 0);
+      if ('fov' in camera) {
+        (camera as THREE.PerspectiveCamera).fov = isMobile ? (aspect < 0.75 ? 55 : 52) : 50;
+      }
       camera.updateProjectionMatrix();
     } else {
-      camera.position.set(0, 1.0, 7.2);
+      const inspectZ = 7.2 * (aspect < 1.0 ? Math.min(1.85, 1.35 / Math.max(0.48, aspect)) : 1.0);
+      camera.position.set(0, 1.0, inspectZ);
       camera.up.set(0, 1, 0);
       camera.lookAt(0, 1.0, 1.8);
       camera.updateProjectionMatrix();
     }
-  }, [mode, camera]);
+  }, [mode, camera, size.width, size.height]);
 
   return null;
 }
@@ -473,6 +485,214 @@ function CenterShufflingDeck({
   );
 }
 
+function ArenaSceneContent({
+  phase,
+  playerHand,
+  playerField,
+  aiField,
+  playerWonCards,
+  aiWonCards,
+  playerSorcerer,
+  aiSorcerer,
+  playerName,
+  selectedHandIndex,
+  selectedAttackerIndex,
+  flashColor,
+  bursts,
+  absorption,
+  onDrawFromCenterDeck,
+  onPlayCard,
+  onSelectAttacker,
+  onTargetAiCard,
+  onOpenWonPile,
+}: Omit<CosmicArena3DProps, 'mode' | 'inspectedCard'>) {
+  const { size } = useThree();
+  const aspect = size.width / Math.max(1, size.height);
+  const isMobile = size.width < 768 || aspect < 0.95;
+
+  const sideX = isMobile ? Math.max(2.5, 1.7 + aspect * 1.6) : 4.45;
+  const pFieldSpacing = isMobile ? Math.max(1.22, 1.08 + aspect * 0.42) : 1.52;
+  const pFieldScale = isMobile ? Math.max(0.68, 0.6 + aspect * 0.22) : 0.82;
+  const pHandSpacing = isMobile ? Math.max(1.18, 1.02 + aspect * 0.44) : 1.52;
+  const pHandScale = isMobile ? Math.max(0.64, 0.56 + aspect * 0.22) : 0.78;
+  const aiSpacing = isMobile ? Math.max(1.35, 1.18 + aspect * 0.52) : 1.78;
+  const aiScale = isMobile ? Math.max(0.82, 0.74 + aspect * 0.26) : 1.04;
+
+  return (
+    <group>
+      <ArenaRings flashColor={flashColor} phase={phase} />
+
+      {/* Sorcier Chef IA (Haut gauche) */}
+      <HoloCard3D
+        card={aiSorcerer}
+        position={[-sideX, 0.65, -1.75]}
+        rotation={[-0.45, 0, 0]}
+        scale={isMobile ? 0.72 : 0.88}
+        interactive={false}
+      />
+
+      {/* Avatar Sorcier du Joueur + Pseudo centré en bas à l'intérieur de la carte */}
+      <group position={[-sideX, 0.55, 1.05]} rotation={[-0.65, 0, 0]} scale={isMobile ? 0.66 : 0.78}>
+        <HoloCard3D
+          card={playerSorcerer}
+          position={[0, 0, 0]}
+          rotation={[0, 0, 0]}
+          scale={1}
+          interactive={false}
+        />
+        <Text
+          position={[0, -0.78, 0.04]}
+          fontSize={0.125}
+          maxWidth={1.1}
+          textAlign="center"
+          lineHeight={1.15}
+          color="#fde047"
+          outlineWidth={0.012}
+          outlineColor="#05030d"
+          anchorX="center"
+          anchorY="middle"
+        >
+          {playerName}
+        </Text>
+      </group>
+
+      {/* Paquet central au milieu des arènes au début du jeu (disparaît après les 5 pioches) */}
+      {phase === 'initial_draw' && (
+        <CenterShufflingDeck
+          sampleCard={playerSorcerer}
+          drawnCount={playerHand.length}
+          onClick={onDrawFromCenterDeck}
+        />
+      )}
+
+      {/* Tas des cartes gagnées par le Joueur (côté gauche, cliquable pour voir en éventail) */}
+      {playerWonCards.length > 0 && (
+        <group position={[-sideX, 0.28, 3.05]}>
+          {playerWonCards.slice(-4).map((card, idx) => (
+            <HoloCard3D
+              key={`pwon-${card.id}-${idx}`}
+              card={card}
+              position={[idx * 0.06, idx * 0.05, -idx * 0.04]}
+              rotation={[-1.15, 0, 0.08 * idx]}
+              scale={isMobile ? 0.52 : 0.62}
+              faceDown={true}
+              interactive={true}
+              onClick={onOpenWonPile}
+            />
+          ))}
+          <Text position={[0, 0.95, 0]} fontSize={0.2} color="#34d399" anchorX="center">
+            {`GAGNÉES : ${playerWonCards.length} (Cliquer)`}
+          </Text>
+        </group>
+      )}
+
+      {/* Tas des cartes gagnées par l'IA (côté gauche haut) */}
+      {aiWonCards.length > 0 && (
+        <group position={[-sideX, 0.28, -3.2]}>
+          {aiWonCards.slice(-4).map((card, idx) => (
+            <HoloCard3D
+              key={`awon-${card.id}-${idx}`}
+              card={card}
+              position={[idx * 0.06, idx * 0.05, -idx * 0.04]}
+              rotation={[-1.15, 0, 0.08 * idx]}
+              scale={isMobile ? 0.52 : 0.62}
+              faceDown={true}
+              interactive={false}
+            />
+          ))}
+          <Text position={[0, 0.95, 0]} fontSize={0.2} color="#fb7185" anchorX="center">
+            {`IA GAGNÉES : ${aiWonCards.length}`}
+          </Text>
+        </group>
+      )}
+
+      {/* Terrain IA (Zone Rouge) — face cachée jusqu'à sélection d'attaque */}
+      {aiField.map((card, i) => {
+        const x = (i - (aiField.length - 1) / 2) * aiSpacing;
+        const isRevealed = Boolean(card.revealed);
+        return (
+          <group key={card.id}>
+            <HoloCard3D
+              card={card}
+              position={[x, 0.68, -1.75]}
+              rotation={[-0.36, 0, 0]}
+              scale={aiScale}
+              faceDown={!isRevealed}
+              onClick={() => onTargetAiCard(i)}
+            />
+            {isRevealed && (
+              <Text
+                position={[x, 1.95, -1.75]}
+                fontSize={0.24}
+                color="#fb7185"
+                anchorX="center"
+              >
+                {`${card.currentPoints} PTS${card.shielded ? ' 🛡️' : ''}`}
+              </Text>
+            )}
+          </group>
+        );
+      })}
+
+      {/* Terrain Joueur (Zone Bleue) — nettement séparé de la main */}
+      {playerField.map((card, i) => {
+        const x = (i - (playerField.length - 1) / 2) * pFieldSpacing;
+        const isSelectableAttacker = phase === 'attack';
+        return (
+          <group key={card.id}>
+            <HoloCard3D
+              card={card}
+              position={[x, 0.62, 1.05]}
+              rotation={[-0.78, 0, 0]}
+              scale={pFieldScale}
+              selected={
+                selectedAttackerIndex === i ||
+                (isSelectableAttacker && selectedAttackerIndex === null)
+              }
+              onClick={() => onSelectAttacker(i)}
+            />
+            <Text
+              position={[x, 1.65, 1.05]}
+              fontSize={0.22}
+              color="#38bdf8"
+              anchorX="center"
+            >
+              {`${card.currentPoints} PTS${card.shielded ? ' 🛡️' : ''}`}
+            </Text>
+          </group>
+        );
+      })}
+
+      {/* Main du Joueur (cartes bien espacées sans dédoublement) */}
+      {playerHand.map((card, i) => {
+        const offset = i - (playerHand.length - 1) / 2;
+        const x = offset * pHandSpacing;
+        const z = (isMobile ? 4.15 : 4.35) + Math.abs(offset) * 0.08;
+        const rotZ = -offset * 0.04;
+        return (
+          <HoloCard3D
+            key={card.id}
+            card={card}
+            position={[x, 0.65, z]}
+            rotation={[-0.55, 0, rotZ]}
+            scale={pHandScale}
+            selected={selectedHandIndex === i}
+            onClick={() => onPlayCard(i)}
+          />
+        );
+      })}
+
+      {/* Explosions de particules cosmiques */}
+      {bursts.map((burst) => (
+        <ParticleBurst key={burst.id} color={burst.color} position={burst.position} />
+      ))}
+
+      {/* Vortex d'absorption quand une carte en avale une autre */}
+      {absorption && <AbsorptionStream key={absorption.id} vfx={absorption} />}
+    </group>
+  );
+}
+
 export function CosmicArena3D({
   mode,
   phase,
@@ -533,177 +753,27 @@ export function CosmicArena3D({
             />
           </group>
         ) : (
-          <group>
-            <ArenaRings flashColor={flashColor} phase={phase} />
-
-            {/* Sorcier Chef IA (Haut gauche) */}
-            <HoloCard3D
-              card={aiSorcerer}
-              position={[-4.55, 0.65, -1.75]}
-              rotation={[-0.45, 0, 0]}
-              scale={0.88}
-              interactive={false}
-            />
-
-            {/* Avatar Sorcier du Joueur + Pseudo centré en bas à l'intérieur de la carte */}
-            <group position={[-4.35, 0.55, 1.05]} rotation={[-0.65, 0, 0]} scale={0.78}>
-              <HoloCard3D
-                card={playerSorcerer}
-                position={[0, 0, 0]}
-                rotation={[0, 0, 0]}
-                scale={1}
-                interactive={false}
-              />
-              <Text
-                position={[0, -0.78, 0.04]}
-                fontSize={0.125}
-                maxWidth={1.1}
-                textAlign="center"
-                lineHeight={1.15}
-                color="#fde047"
-                outlineWidth={0.012}
-                outlineColor="#05030d"
-                anchorX="center"
-                anchorY="middle"
-              >
-                {playerName}
-              </Text>
-            </group>
-
-            {/* Paquet central au milieu des arènes au début du jeu (disparaît après les 5 pioches) */}
-            {phase === 'initial_draw' && (
-              <CenterShufflingDeck
-                sampleCard={playerSorcerer}
-                drawnCount={playerHand.length}
-                onClick={onDrawFromCenterDeck}
-              />
-            )}
-
-            {/* Tas des cartes gagnées par le Joueur (côté gauche, cliquable pour voir en éventail) */}
-            {playerWonCards.length > 0 && (
-              <group position={[-4.55, 0.28, 3.05]}>
-                {playerWonCards.slice(-4).map((card, idx) => (
-                  <HoloCard3D
-                    key={`pwon-${card.id}-${idx}`}
-                    card={card}
-                    position={[idx * 0.06, idx * 0.05, -idx * 0.04]}
-                    rotation={[-1.15, 0, 0.08 * idx]}
-                    scale={0.62}
-                    faceDown={true}
-                    interactive={true}
-                    onClick={onOpenWonPile}
-                  />
-                ))}
-                <Text position={[0, 0.95, 0]} fontSize={0.2} color="#34d399" anchorX="center">
-                  {`GAGNÉES : ${playerWonCards.length} (Cliquer)`}
-                </Text>
-              </group>
-            )}
-
-            {/* Tas des cartes gagnées par l'IA (côté gauche haut) */}
-            {aiWonCards.length > 0 && (
-              <group position={[-4.55, 0.28, -3.2]}>
-                {aiWonCards.slice(-4).map((card, idx) => (
-                  <HoloCard3D
-                    key={`awon-${card.id}-${idx}`}
-                    card={card}
-                    position={[idx * 0.06, idx * 0.05, -idx * 0.04]}
-                    rotation={[-1.15, 0, 0.08 * idx]}
-                    scale={0.62}
-                    faceDown={true}
-                    interactive={false}
-                  />
-                ))}
-                <Text position={[0, 0.95, 0]} fontSize={0.2} color="#fb7185" anchorX="center">
-                  {`IA GAGNÉES : ${aiWonCards.length}`}
-                </Text>
-              </group>
-            )}
-
-            {/* Terrain IA (Zone Rouge) — face cachée jusqu'à sélection d'attaque */}
-            {aiField.map((card, i) => {
-              const x = (i - (aiField.length - 1) / 2) * 1.78;
-              const isRevealed = Boolean(card.revealed);
-              return (
-                <group key={card.id}>
-                  <HoloCard3D
-                    card={card}
-                    position={[x, 0.68, -1.75]}
-                    rotation={[-0.36, 0, 0]}
-                    scale={1.04}
-                    faceDown={!isRevealed}
-                    onClick={() => onTargetAiCard(i)}
-                  />
-                  {isRevealed && (
-                    <Text
-                      position={[x, 1.95, -1.75]}
-                      fontSize={0.24}
-                      color="#fb7185"
-                      anchorX="center"
-                    >
-                      {`${card.currentPoints} PTS${card.shielded ? ' 🛡️' : ''}`}
-                    </Text>
-                  )}
-                </group>
-              );
-            })}
-
-            {/* Terrain Joueur (Zone Bleue) — nettement séparé de la main */}
-            {playerField.map((card, i) => {
-              const x = (i - (playerField.length - 1) / 2) * 1.52;
-              const isSelectableAttacker = phase === 'attack';
-              return (
-                <group key={card.id}>
-                  <HoloCard3D
-                    card={card}
-                    position={[x, 0.62, 1.05]}
-                    rotation={[-0.78, 0, 0]}
-                    scale={0.82}
-                    selected={
-                      selectedAttackerIndex === i ||
-                      (isSelectableAttacker && selectedAttackerIndex === null)
-                    }
-                    onClick={() => onSelectAttacker(i)}
-                  />
-                  <Text
-                    position={[x, 1.65, 1.05]}
-                    fontSize={0.22}
-                    color="#38bdf8"
-                    anchorX="center"
-                  >
-                    {`${card.currentPoints} PTS${card.shielded ? ' 🛡️' : ''}`}
-                  </Text>
-                </group>
-              );
-            })}
-
-            {/* Main du Joueur (3 cartes en main, bien espacées sans dédoublement) */}
-            {playerHand.map((card, i) => {
-              const offset = i - (playerHand.length - 1) / 2;
-              const x = offset * 1.52;
-              const z = 4.35 + Math.abs(offset) * 0.08;
-              const rotZ = -offset * 0.04;
-              return (
-                <HoloCard3D
-                  key={card.id}
-                  card={card}
-                  position={[x, 0.65, z]}
-                  rotation={[-0.55, 0, rotZ]}
-                  scale={0.78}
-                  selected={selectedHandIndex === i}
-                  onClick={() => onPlayCard(i)}
-                />
-              );
-            })}
-
-            {/* Explosions de particules cosmiques */}
-            {bursts.map((burst) => (
-              <ParticleBurst key={burst.id} color={burst.color} position={burst.position} />
-            ))}
-
-            {/* Vortex d'absorption quand une carte en avale une autre */}
-            {absorption && <AbsorptionStream key={absorption.id} vfx={absorption} />}
-          </group>
+          <ArenaSceneContent
+            phase={phase}
+            playerHand={playerHand}
+            playerField={playerField}
+            aiField={aiField}
+            playerWonCards={playerWonCards}
+            aiWonCards={aiWonCards}
+            playerSorcerer={playerSorcerer}
+            aiSorcerer={aiSorcerer}
+            playerName={playerName}
+            selectedHandIndex={selectedHandIndex}
+            selectedAttackerIndex={selectedAttackerIndex}
+            flashColor={flashColor}
+            bursts={bursts}
+            absorption={absorption}
+            onDrawFromCenterDeck={onDrawFromCenterDeck}
+            onPlayCard={onPlayCard}
+            onSelectAttacker={onSelectAttacker}
+            onTargetAiCard={onTargetAiCard}
+            onOpenWonPile={onOpenWonPile}
+          />
         )}
       </Canvas>
     </div>

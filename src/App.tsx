@@ -7,6 +7,7 @@ import {
   LogOut,
   Music,
   RefreshCw,
+  ScrollText,
   ShoppingBag,
   Sparkles,
   Swords,
@@ -73,6 +74,7 @@ export function App() {
   const [showRegistration, setShowRegistration] = useState<boolean>(() => !loadProfile().registered);
   const [showWonFan, setShowWonFan] = useState(false);
   const [showMultiplayer, setShowMultiplayer] = useState(false);
+  const [mobileLogsOpen, setMobileLogsOpen] = useState(false);
   const [onlineRoom, setOnlineRoom] = useState<OnlineRoomState | null>(null);
   const [onlinePlayerId, setOnlinePlayerId] = useState<string | null>(null);
   const [onlineError, setOnlineError] = useState<string | null>(null);
@@ -1039,63 +1041,72 @@ export function App() {
       {/* PANNEAU DE CONTRÔLE ARÈNE */}
       {screen === 'arena' && (
         <>
-          <div className="hud-side">
-            <div className="hud-panel">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span className="phase-badge">
-                  Phase :{' '}
-                  {phase === 'initial_draw'
-                    ? `Pioche initiale (${playerHand.length}/5)`
-                    : phase === 'setup'
-                    ? `0. Choix initial (${setupPlacedCount}/2)`
-                    : phase === 'draw'
-                    ? '1. Piocher'
-                    : phase === 'play'
-                    ? '2. Jouer une carte'
-                    : phase === 'attack'
-                    ? '3. Attaquer'
-                    : phase === 'ai'
-                    ? 'Tour de l’IA...'
-                    : 'Partie Terminée'}
-                </span>
-                <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                  Pioche : {playerDeck.length} • IA : {aiDeck.length}
-                </span>
+          <div className={`hud-side ${mobileLogsOpen ? 'hud-side-open' : ''}`}>
+            <button
+              className="btn mobile-logs-toggle"
+              onClick={() => setMobileLogsOpen((o) => !o)}
+            >
+              <ScrollText size={14} color="#fde047" />
+              <span>{mobileLogsOpen ? 'Fermer Journal' : `Journal (${logs.length})`}</span>
+            </button>
+            <div className="hud-side-content">
+              <div className="hud-panel">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span className="phase-badge">
+                    Phase :{' '}
+                    {phase === 'initial_draw'
+                      ? `Pioche initiale (${playerHand.length}/5)`
+                      : phase === 'setup'
+                      ? `0. Choix initial (${setupPlacedCount}/2)`
+                      : phase === 'draw'
+                      ? '1. Piocher'
+                      : phase === 'play'
+                      ? '2. Jouer une carte'
+                      : phase === 'attack'
+                      ? '3. Attaquer'
+                      : phase === 'ai'
+                      ? 'Tour de l’IA...'
+                      : 'Partie Terminée'}
+                  </span>
+                  <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                    Pioche : {playerDeck.length} • IA : {aiDeck.length}
+                  </span>
+                </div>
+                <p style={{ fontSize: '0.76rem', color: '#cbd5e1', marginTop: 8 }}>
+                  {phase === 'initial_draw' &&
+                    `Cliquez sur le paquet central (${playerHand.length}/5) pour piocher vos 5 premières cartes !`}
+                  {phase === 'setup' &&
+                    `Cliquez sur ${2 - setupPlacedCount} carte(s) de votre main pour la poser sur le Terrain Bleu.`}
+                  {phase === 'draw' &&
+                    (playerDeck.length > 0
+                      ? 'Cliquez sur « Piocher 1 carte » pour commencer votre tour.'
+                      : 'Vos 35 cartes sont épuisées ! Piochez aléatoirement dans vos cartes gagnées.')}
+                  {phase === 'play' &&
+                    'Choisissez 1 carte de votre main en bas pour la mettre en combat (une nouvelle carte sera piochée).'}
+                  {phase === 'attack' &&
+                    (aiField.length === 0
+                      ? 'Terrain IA vide ! Cliquez sur « Fin de tour » pour que l’IA pose de nouvelles cartes.'
+                      : selectedAttackerIndex === null
+                      ? 'Sélectionnez une de vos cartes sur le terrain bleu, puis cliquez sur une carte IA.'
+                      : 'Ciblez maintenant une carte ennemie en haut pour lancer l’attaque !')}
+                  {phase === 'ai' && 'L’IA cosmique prépare sa riposte...'}
+                </p>
+                <div style={{ fontSize: '0.74rem', color: '#e879f9', marginTop: 8 }}>
+                  ✨ Poussière Cosmique : {cosmicDust.length} / {DUST_FOR_FUSION} pour Fusion
+                </div>
               </div>
-              <p style={{ fontSize: '0.76rem', color: '#cbd5e1', marginTop: 8 }}>
-                {phase === 'initial_draw' &&
-                  `Cliquez sur le paquet central (${playerHand.length}/5) pour piocher vos 5 premières cartes !`}
-                {phase === 'setup' &&
-                  `Cliquez sur ${2 - setupPlacedCount} carte(s) de votre main pour la poser sur le Terrain Bleu.`}
-                {phase === 'draw' &&
-                  (playerDeck.length > 0
-                    ? 'Cliquez sur « Piocher 1 carte » pour commencer votre tour.'
-                    : 'Vos 35 cartes sont épuisées ! Piochez aléatoirement dans vos cartes gagnées.')}
-                {phase === 'play' &&
-                  'Choisissez 1 carte de votre main en bas pour la mettre en combat (une nouvelle carte sera piochée).'}
-                {phase === 'attack' &&
-                  (aiField.length === 0
-                    ? 'Terrain IA vide ! Cliquez sur « Fin de tour » pour que l’IA pose de nouvelles cartes.'
-                    : selectedAttackerIndex === null
-                    ? 'Sélectionnez une de vos cartes sur le terrain bleu, puis cliquez sur une carte IA.'
-                    : 'Ciblez maintenant une carte ennemie en haut pour lancer l’attaque !')}
-                {phase === 'ai' && 'L’IA cosmique prépare sa riposte...'}
-              </p>
-              <div style={{ fontSize: '0.74rem', color: '#e879f9', marginTop: 8 }}>
-                ✨ Poussière Cosmique : {cosmicDust.length} / {DUST_FOR_FUSION} pour Fusion
-              </div>
-            </div>
 
-            <div className="hud-panel">
-              <div style={{ fontWeight: 700, fontSize: '0.8rem', marginBottom: 6 }}>
-                Journal de Duel
-              </div>
-              <div className="log-list">
-                {logs.map((entry, idx) => (
-                  <div key={idx} className="log-entry">
-                    {entry}
-                  </div>
-                ))}
+              <div className="hud-panel">
+                <div style={{ fontWeight: 700, fontSize: '0.8rem', marginBottom: 6 }}>
+                  Journal de Duel
+                </div>
+                <div className="log-list">
+                  {logs.map((entry, idx) => (
+                    <div key={idx} className="log-entry">
+                      {entry}
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>

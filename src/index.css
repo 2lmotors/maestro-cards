@@ -620,3 +620,183 @@ body,
   text-align: center;
   box-shadow: 0 0 80px rgba(251, 191, 36, 0.45);
 }
+
+/* ====================================================
+   ADAPTATION MOBILE & SMARTPHONE (AUTO-AJUSTEMENT)
+   ==================================================== */
+
+.mobile-logs-toggle {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .hud-top {
+    top: max(8px, env(safe-area-inset-top));
+    left: 8px;
+    right: 8px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .hud-panel {
+    padding: 6px 10px;
+    border-radius: 10px;
+  }
+
+  .brand-title {
+    font-size: 0.85rem;
+    letter-spacing: 0.06em;
+  }
+
+  .score-bar-wrap {
+    gap: 10px;
+  }
+
+  .score-box {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .score-label {
+    font-size: 0.62rem;
+  }
+
+  .score-value {
+    font-size: 0.95rem;
+  }
+
+  /* Barre de navigation horizontale défilable */
+  .hud-top .hud-panel:last-child {
+    display: flex;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    white-space: nowrap;
+    gap: 6px;
+    padding: 6px 8px;
+    scrollbar-width: none;
+  }
+
+  .hud-top .hud-panel:last-child::-webkit-scrollbar {
+    display: none;
+  }
+
+  .btn {
+    padding: 6px 10px;
+    font-size: 0.76rem;
+    gap: 5px;
+  }
+
+  /* Journal et Phase rétractable en bouton flottant */
+  .mobile-logs-toggle {
+    display: inline-flex;
+    position: fixed;
+    right: 10px;
+    top: 108px;
+    z-index: 28;
+    pointer-events: auto;
+    background: rgba(14, 9, 32, 0.9);
+    border: 1px solid rgba(251, 191, 36, 0.5);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+  }
+
+  .hud-side {
+    position: fixed;
+    right: 8px;
+    left: 8px;
+    top: 148px;
+    width: auto;
+    max-height: calc(100vh - 220px);
+    overflow-y: auto;
+    z-index: 27;
+    pointer-events: none;
+  }
+
+  .hud-side-content {
+    display: none;
+  }
+
+  .hud-side.hud-side-open .hud-side-content {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: auto;
+    animation: fadeIn 0.2s ease;
+  }
+
+  .hud-bottom-controls {
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: auto;
+    align-items: center;
+  }
+
+  .hud-bottom-controls .hud-panel {
+    display: flex;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+    justify-content: flex-start;
+    padding: 8px 10px;
+    scrollbar-width: none;
+  }
+
+  .hud-bottom-controls .hud-panel::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hub-overlay {
+    inset: max(68px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)) 8px;
+    padding: 14px;
+    border-radius: 12px;
+  }
+
+  .hub-title {
+    font-size: 1.1rem;
+  }
+
+  .collection-grid {
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 8px;
+  }
+
+  .pulled-card img {
+    height: 125px;
+  }
+
+  .inspect-drawer {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-height: 220px;
+    top: auto;
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  .cinematic-text {
+    font-size: 1.6rem;
+    letter-spacing: 0.08em;
+  }
+
+  .final-victory-card {
+    padding: 20px 14px;
+  }
+
+  .won-fan-container {
+    padding: 14px;
+  }
+
+  .won-fan-stage {
+    height: 260px;
+  }
+
+  .won-fan-card {
+    width: 115px;
+  }
+
+  .won-fan-card img {
+    height: 145px;
+  }
+}
+
