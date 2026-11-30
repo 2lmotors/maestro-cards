@@ -1,32 +1,23 @@
-# React + TypeScript + Vite
+# 🌌 MAESTRO CARDS
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Jeu de cartes cosmique et stratégique en 3D temps réel avec arène spatiale, multijoueur 1v1 & 4v4 temps réel, collection de cartes holographiques et boutique d'Éclats d'Étoiles.
 
-Currently, two official plugins are available:
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/2lmotors/maestro-cards)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 🚀 Déploiement en 1 Clic sur Render
 
-## React Compiler
+Cliquez sur le bouton ci-dessus ou ouvrez ce lien :
+👉 **https://render.com/deploy?repo=https://github.com/2lmotors/maestro-cards**
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Render va automatiquement détecter le fichier `render.yaml` et lancer le Web Service tout-en-un (Frontend 3D + WebSocket 1v1/4v4 + API Boutique).
 
-## Expanding the Oxlint configuration
+## 🛠 Commandes Locales
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+```bash
+# Lancer le serveur local de dev Vite
+npm run dev
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+# Lancer le serveur Node.js tout-en-un (Production locale)
+npm run build
+npm run start
 ```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
